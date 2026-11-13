@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Asistencia CBTis</title>
+  <link rel="stylesheet" href="./styles.css?v=4">
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- Encabezado Principal -->
+    <header class="main-header">
+      <div class="brand">
+        <div class="brand-logo">📋</div>
+        <div class="brand-text">
+          <h1>Control de Asistencia</h1>
+          <span class="period-badge-header" id="periodBadgeHeader" title="Periodo activo">1er Parcial</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Selector de Periodo -->
+        <div class="control-group period-control-group">
+          <label for="periodSelect">Periodo:</label>
+          <div class="period-select-container">
+            <div class="select-wrapper">
+              <select id="periodSelect" aria-label="Seleccionar periodo">
+                <option value="" disabled selected>Cargando periodos...</option>
+              </select>
+            </div>
+            <button id="btnOpenNewPeriodModal" class="btn btn-outline-period" title="Iniciar un nuevo periodo de asistencia (ej. 2do Parcial)">
+              <span>🌱</span> Nuevo Periodo
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de Grupo -->
+        <div class="control-group">
+          <label for="groupSelect">Grupo:</label>
+          <div class="select-wrapper">
+            <select id="groupSelect" aria-label="Seleccionar grupo">
+              <option value="" disabled selected>Cargando grupos...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Selector de Fecha con botones de navegación -->
+        <div class="control-group date-nav-group">
+          <label for="attendanceDate">Fecha:</label>
+          <div class="date-controls">
+            <button id="btnPrevDay" class="btn-icon" title="Día anterior">&#9664;</button>
+            <input type="date" id="attendanceDate" aria-label="Fecha de asistencia">
+            <button id="btnNextDay" class="btn-icon" title="Día siguiente">&#9654;</button>
+            <button id="btnToday" class="btn-pill" title="Ir a hoy">Hoy</button>
+          </div>
+        </div>
+
+        <!-- Acciones Principales -->
+        <div class="header-actions">
+          <button id="btnSave" class="btn btn-danger" title="Guardar cambios en Supabase (Ctrl+S / Cmd+S)">
+            <span class="btn-icon-text">💾</span> Guardar
+          </button>
+          <button id="btnExport" class="btn btn-secondary" title="Descargar archivo Excel del grupo actual">
+            <span>📥</span> Descargar Excel
+          </button>
+          <button id="btnLogout" class="btn btn-outline-secondary" style="display: none;" title="Cerrar sesión">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de Estado y Estadísticas -->
+    <section class="stats-bar">
+      <div class="stat-card stat-total">
+        <span class="stat-label">Total Alumnos</span>
+        <span class="stat-value" id="statTotal">0</span>
+      </div>
+      <div class="stat-card stat-present">
+        <span class="stat-label">Presentes (*)</span>
+        <div class="stat-value-group">
+          <span class="stat-value" id="statPresent">0</span>
+          <span class="stat-pct" id="statPresentPct">(0%)</span>
+        </div>
+      </div>
+      <div class="stat-card stat-absent">
+        <span class="stat-label">Faltas (/)</span>
+        <div class="stat-value-group">
+          <span class="stat-value" id="statAbsent">0</span>
+          <span class="stat-pct" id="statAbsentPct">(0%)</span>
+        </div>
+      </div>
+      <div class="stat-card stat-excused">
+        <span class="stat-label">Justificadas (J)</span>
+        <div class="stat-value-group">
+          <span class="stat-value" id="statExcused">0</span>
+          <span class="stat-pct" id="statExcusedPct">(0%)</span>
+        </div>
+      </div>
+      <div class="stat-card stat-risk clickable" id="cardRiskStudents" role="button" tabindex="0" title="Alumnos con menos del 80% de asistencia. Haz clic para ver su historial detallado.">
+        <div class="stat-header-row">
+          <span class="stat-label">⚠️ Riesgo (&lt; 80%)</span>
+          <span class="stat-risk-badge" id="badgeRiskStatus">Alerta</span>
+        </div>
+        <div class="stat-value-group">
+          <span class="stat-value" id="statRisk">0</span>
+          <span class="stat-pct" id="statRiskPct">(0%)</span>
+        </div>
+        <div class="stat-card-footer">
+          <span class="stat-click-hint">Ver historial ➜</span>
+        </div>
+      </div>
+      <div class="save-status-indicator" id="saveStatusIndicator" title="Estado del guardado">
+        <span class="status-dot"></span>
+        <span class="status-text">Listo</span>
+      </div>
+    </section>
+
+    <!-- Sección Destacada: Alumnos en Riesgo (<80% de asistencia) -->
+    <section class="risk-section-banner" id="riskSectionBanner" style="display: none;">
+      <div class="risk-banner-card">
+        <div class="risk-banner-icon">⚠️</div>
+        <div class="risk-banner-info">
+          <div class="risk-banner-header">
+            <h3 id="riskBannerTitle">0 alumnos con menos del 80% de asistencias</h3>
+            <span class="risk-pill-tag">Atención requerida</span>
+          </div>
+          <p id="riskBannerDesc">Alumnos que no alcanzan el 80% mínimo reglamentario para derecho a evaluación ordinaria en el CBTis.</p>
+        </div>
+        <div class="risk-banner-actions">
+          <button type="button" id="btnViewRiskHistory" class="btn btn-warning-action" title="Abrir historial de alumnos con menos del 80%">
+            <span>📋</span> Ver Historial
+          </button>
+          <button type="button" id="btnFilterRiskToggle" class="btn btn-outline-warning" title="Filtrar u ocultar estos alumnos en la lista">
+            <span id="btnFilterRiskIcon">🔍</span> <span id="btnFilterRiskText">Filtrar en Lista</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Acciones Rápidas y Búsqueda -->
+    <section class="toolbar">
+      <div class="quick-actions">
+        <span class="toolbar-label">Acciones:</span>
+        <button id="btnAddStudent" class="btn btn-sm btn-primary" title="Agregar un nuevo alumno al grupo (Alt+A)">
+          <span>➕</span> Agregar Alumno
+        </button>
+        <button id="btnAllPresent" class="btn btn-sm btn-outline-success"
+          title="Marcar todos los alumnos como Presente (*)">
+          ✓ Todos Presentes (*)
+        </button>
+        <button id="btnAllAbsent" class="btn btn-sm btn-outline-danger" title="Marcar todos los alumnos como Falta (/)">
+          ✕ Todos Faltas (/)
+        </button>
+        <button id="btnInvert" class="btn btn-sm btn-outline-secondary" title="Invertir presentes y faltas">
+          ⇄ Invertir
+        </button>
+        <button id="btnToggleShowHidden" class="btn btn-sm btn-outline-secondary"
+          title="Mostrar u ocultar alumnos marcados como ocultos/baja">
+          <span id="iconShowHidden">👁️</span> <span id="textShowHidden">Mostrar Ocultos</span> <span
+            class="badge-count" id="badgeHiddenCount" style="display:none;">0</span>
+        </button>
+        <button id="btnFilterRiskToolbar" class="btn btn-sm btn-outline-warning"
+          title="Filtrar solo alumnos con menos del 80% de asistencia" style="display:none;">
+          ⚠️ &lt; 80% (<span id="toolbarRiskCount">0</span>)
+        </button>
+        <button id="btnOpenMatrix" class="btn btn-sm btn-outline-info"
+          title="Ver historial de todas las fechas pasadas">
+          📊 Historial
+        </button>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="🔍 Buscar por nombre o apellido..." autocomplete="off">
+        <button id="btnClearSearch" class="btn-clear" style="display:none;" title="Limpiar búsqueda">&times;</button>
+      </div>
+    </section>
+
+    <!-- Lista de Alumnos -->
+    <main class="students-container">
+      <div class="list-header">
+        <div class="col-num">Nº</div>
+        <div class="col-info">Alumno</div>
+        <div class="col-history">Historial reciente</div>
+        <div class="col-actions">Estado Asistencia</div>
+        <div class="col-manage">Acciones</div>
+      </div>
+
+      <div id="studentsList" class="students-list">
+        <!-- Las filas de alumnos se generarán dinámicamente aquí -->
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Cargando lista de alumnos...</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Atajos de Teclado Flotantes -->
+    <footer class="app-footer">
+      <div class="shortcuts-hint">
+        <span><strong>Atajos:</strong></span>
+        <span class="shortcut-tag"><kbd>P</kbd> o <kbd>*</kbd> Presente</span>
+        <span class="shortcut-tag"><kbd>F</kbd> o <kbd>/</kbd> Falta</span>
+        <span class="shortcut-tag"><kbd>J</kbd> Justificada</span>
+        <span class="shortcut-tag"><kbd>&uarr;</kbd> <kbd>&darr;</kbd> Navegar</span>
+        <span class="shortcut-tag"><kbd>Alt</kbd>+<kbd>A</kbd> Agregar Alumno</span>
+        <span class="shortcut-tag"><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> Guardar</span>
+      </div>
+      <div class="footer-note">
+        <span class="auth-user-pill" id="userEmailBadge"></span>
+        <span id="filePathNote">Base de datos: Supabase</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal: Agregar Alumno -->
+  <div id="addStudentModal" class="modal">
+    <div class="modal-content modal-form">
+      <div class="modal-header">
+        <h2><span>➕</span> Agregar Alumno</h2>
+        <button class="btn-close" id="btnCloseAddModal">&times;</button>
+      </div>
+      <form id="addStudentForm" class="modal-body-form" onsubmit="return false;">
+        <div class="form-group-row">
+          <div class="form-field required">
+            <label for="inputApPaterno">Apellido Paterno: *</label>
+            <input type="text" id="inputApPaterno" placeholder="Ej. Hernández" required autocomplete="off">
+          </div>
+          <div class="form-field">
+            <label for="inputApMaterno">Apellido Materno:</label>
+            <input type="text" id="inputApMaterno" placeholder="Ej. Gómez" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-field required">
+          <label for="inputNombres">Nombre(s): *</label>
+          <input type="text" id="inputNombres" placeholder="Ej. Juan Carlos" required autocomplete="off">
+        </div>
+
+        <div class="form-group-row" style="display: none;">
+          <div class="form-field">
+            <label for="inputId">Matrícula / ID:</label>
+            <div class="input-with-action">
+              <input type="text" id="inputId" placeholder="Auto-generada si se deja vacía" autocomplete="off">
+              <button type="button" class="btn btn-sm btn-secondary" id="btnGenId"
+                title="Generar matrícula aleatoria">🎲 Auto</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="inputEmail">Correo Electrónico:</label>
+            <input type="email" id="inputEmail" placeholder="alumno@cbtis.edu.mx" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Vista Previa en Vivo -->
+        <div class="live-preview-box">
+          <span class="preview-label">Vista Previa:</span>
+          <div class="preview-card" id="studentPreviewCard">
+            <span class="preview-num" id="previewNum">#--</span>
+            <div class="preview-details">
+              <strong id="previewName">Nombre del Alumno</strong>
+              <span class="preview-meta" id="previewMeta" style="display: none;"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelAdd">Cancelar</button>
+          <button type="button" class="btn btn-outline-secondary" id="btnAddAndAnother">Guardar y Agregar Otro</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitAdd">Guardar Alumno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Eliminación de Alumno -->
+  <div id="deleteStudentModal" class="modal">
+    <div class="modal-content modal-confirm">
+      <div class="modal-header header-danger">
+        <h2><span>🗑️</span> Confirmar Eliminación</h2>
+        <button class="btn-close" id="btnCloseDeleteModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message">¿Estás seguro de que deseas eliminar permanentemente a este alumno del archivo Excel?
+        </p>
+        <div class="student-delete-card">
+          <div class="del-card-num" id="delStudentNum">#--</div>
+          <div class="del-card-info">
+            <h4 id="delStudentName">Nombre Completo</h4>
+            <span id="delStudentMeta" style="display: none;"></span>
+          </div>
+        </div>
+        <div class="alert-warning-box">
+          <span>⚠️ <strong>Nota:</strong> Se creará un respaldo de seguridad automático en <code>_respaldos/</code> y la
+            lista se renumerará automáticamente.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelDelete">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Sí, Eliminar Alumno</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Matriz Completa de Asistencias -->
+  <div id="matrixModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="matrixModalTitle">Historial de Asistencias</h2>
+        <button class="btn-close" id="btnCloseMatrix">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="matrix-table-wrapper" id="matrixTableContainer">
+          <!-- Tabla de matriz dinámica -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCloseMatrixBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Historial Detallado de Alumnos con < 80% de Asistencias -->
+  <div id="riskModal" class="modal">
+    <div class="modal-content modal-xl">
+      <div class="modal-header header-warning">
+        <div class="modal-title-group">
+          <h2><span>⚠️</span> Alumnos con Menos del 80% de Asistencias</h2>
+          <span class="modal-subtitle" id="riskModalSubtitle">Historial detallado y desglose de faltas &bull; CBTis</span>
+        </div>
+        <button class="btn-close" id="btnCloseRiskModal" title="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Tarjetas de Resumen Global de Criterio 80% -->
+        <div class="risk-summary-grid">
+          <div class="risk-summary-stat card-stat-danger">
+            <span class="rss-label">Alumnos en Riesgo (&lt;80%)</span>
+            <span class="rss-val" id="rssRiskCount">0</span>
+          </div>
+          <div class="risk-summary-stat">
+            <span class="rss-label">Sesiones Evaluadas</span>
+            <span class="rss-val" id="rssTotalClasses">0</span>
+          </div>
+          <div class="risk-summary-stat card-stat-success">
+            <span class="rss-label">Mín. Asistencias Requeridas</span>
+            <span class="rss-val" id="rssMinRequired">0</span>
+          </div>
+          <div class="risk-summary-stat card-stat-warning">
+            <span class="rss-label">Máx. Faltas Permitidas (20%)</span>
+            <span class="rss-val" id="rssMaxAbsences">0</span>
+          </div>
+        </div>
+
+        <!-- Barra de Búsqueda y Modos de Vista dentro del Modal -->
+        <div class="risk-modal-controls">
+          <div class="risk-search-box">
+            <input type="text" id="riskSearchInput" placeholder="🔍 Buscar alumno en riesgo por nombre o ID..." autocomplete="off">
+          </div>
+          <div class="risk-modal-view-toggle">
+            <button type="button" id="btnRiskViewCards" class="btn-toggle active" title="Ver tarjetas detalladas con historial">
+              📇 Tarjetas
+            </button>
+            <button type="button" id="btnRiskViewTable" class="btn-toggle" title="Ver tabla de fechas">
+              📊 Tabla
+            </button>
+            <button type="button" id="btnCopyRiskReport" class="btn btn-sm btn-secondary" title="Copiar informe de alumnos en riesgo al portapapeles">
+              📋 Copiar Reporte
+            </button>
+          </div>
+        </div>
+
+        <!-- Vistas de Alumnos en Riesgo -->
+        <div id="riskCardsContainer" class="risk-cards-list">
+          <!-- Tarjetas generadas dinámicamente -->
+        </div>
+        <div id="riskTableContainer" class="matrix-table-wrapper" style="display: none;">
+          <!-- Tabla concentrada generada dinámicamente -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCloseRiskModalBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Historial Individual de Alumno -->
+  <div id="studentHistoryModal" class="modal">
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="singleStudentName">Historial de Asistencia</h2>
+          <span class="modal-subtitle" id="singleStudentMeta">Historial del Alumno</span>
+        </div>
+        <button class="btn-close" id="btnCloseStudentHistory" title="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body" id="singleStudentBody">
+        <!-- Historial individual con stats y fechas -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCloseStudentHistoryBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Iniciar Nuevo Periodo -->
+  <div id="newPeriodModal" class="modal">
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>🌱 Iniciar Nuevo Periodo de Asistencia</h2>
+          <span class="modal-subtitle">Comienza un nuevo ciclo escolar o parcial sin perder el historial anterior</span>
+        </div>
+        <button class="btn-close" id="btnCloseNewPeriodModal" title="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formNewPeriod" onsubmit="return false;">
+          <div class="form-group mb-4">
+            <label for="newPeriodName" class="form-label font-bold">Nombre del Nuevo Periodo:</label>
+            <input type="text" id="newPeriodName" class="form-control" placeholder="Ej. 2do Parcial" required autocomplete="off">
+            <small class="form-hint">Ejemplos: "2do Parcial", "3er Parcial", "Periodo Extraordinario"</small>
+          </div>
+
+          <div class="form-group mb-4">
+            <label for="sourcePeriodSelect" class="form-label font-bold">Copiar listas de alumnos desde:</label>
+            <div class="select-wrapper">
+              <select id="sourcePeriodSelect" class="form-control">
+                <!-- Se llenará con los periodos existentes -->
+              </select>
+            </div>
+            <small class="form-hint">Selecciona el periodo que tiene las listas de alumnos actualizadas.</small>
+          </div>
+
+          <div class="form-check-card mb-4">
+            <label class="checkbox-container">
+              <input type="checkbox" id="chkCopyStudents" checked>
+              <span class="checkmark"></span>
+              <div class="checkbox-label-content">
+                <strong>Copiar alumnos y grupos existentes</strong>
+                <p>Mantiene las listas completas (No. de control, nombres, correos y estatus de bajas/ocultos) pero <strong>inicia con 0 asistencias</strong> en este nuevo periodo.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="alert-info-box">
+            <div class="alert-info-icon">🛡️</div>
+            <div class="alert-info-text">
+              <strong>Protección de datos garantizada:</strong>
+              El periodo actual se mantendrá 100% intacto y guardado en su propia carpeta. Podrás cambiar entre periodos en cualquier momento desde el selector superior.
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelNewPeriod">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnSubmitNewPeriod">
+          <span>✨</span> Crear y Comenzar Periodo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Inicio de Sesión (Supabase Auth) -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">📋</div>
+        <h2>Control de Asistencia CBTis</h2>
+        <p>Inicia sesión con tu cuenta docente</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="form-field">
+          <label for="loginEmail">Correo electrónico</label>
+          <input type="email" id="loginEmail" placeholder="docente@ejemplo.com" required autocomplete="email">
+        </div>
+        <div class="form-field">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <div id="loginError" class="login-error"></div>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-login-submit">Iniciar Sesión</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor de Alertas Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Supabase JS SDK y SheetJS para exportar Excel desde el navegador -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./config.js?v=4"></script>
+  <script src="./supabase-api.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
+</body>
+
+</html>

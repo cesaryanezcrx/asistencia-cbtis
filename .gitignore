@@ -1,0 +1,11 @@
+# Privacidad: NO subir archivos Excel ni datos locales de alumnos a GitHub
+*.xlsx
+Periodos/
+_respaldos/
+Lista/
+
+# Archivos de sistema y Python
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/

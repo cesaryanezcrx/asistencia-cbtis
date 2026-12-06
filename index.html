@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Control de Asistencia CBTis</title>
+  <title>Control de Asistencia</title>
   <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 
@@ -30,7 +30,8 @@
                 <option value="" disabled selected>Cargando periodos...</option>
               </select>
             </div>
-            <button id="btnOpenNewPeriodModal" class="btn btn-outline-period" title="Iniciar un nuevo periodo de asistencia (ej. 2do Parcial)">
+            <button id="btnOpenNewPeriodModal" class="btn btn-outline-period"
+              title="Iniciar un nuevo periodo de asistencia (ej. 2do Parcial)">
               <span>🌱</span> Nuevo Periodo
             </button>
           </div>
@@ -99,7 +100,8 @@
           <span class="stat-pct" id="statExcusedPct">(0%)</span>
         </div>
       </div>
-      <div class="stat-card stat-risk clickable" id="cardRiskStudents" role="button" tabindex="0" title="Alumnos con menos del 80% de asistencia. Haz clic para ver su historial detallado.">
+      <div class="stat-card stat-risk clickable" id="cardRiskStudents" role="button" tabindex="0"
+        title="Alumnos con menos del 80% de asistencia. Haz clic para ver su historial detallado.">
         <div class="stat-header-row">
           <span class="stat-label">⚠️ Riesgo (&lt; 80%)</span>
           <span class="stat-risk-badge" id="badgeRiskStatus">Alerta</span>
@@ -127,13 +129,16 @@
             <h3 id="riskBannerTitle">0 alumnos con menos del 80% de asistencias</h3>
             <span class="risk-pill-tag">Atención requerida</span>
           </div>
-          <p id="riskBannerDesc">Alumnos que no alcanzan el 80% mínimo reglamentario para derecho a evaluación ordinaria en el CBTis.</p>
+          <p id="riskBannerDesc">Alumnos que no alcanzan el 80% mínimo reglamentario para derecho a evaluación ordinaria
+            en el CBTis.</p>
         </div>
         <div class="risk-banner-actions">
-          <button type="button" id="btnViewRiskHistory" class="btn btn-warning-action" title="Abrir historial de alumnos con menos del 80%">
+          <button type="button" id="btnViewRiskHistory" class="btn btn-warning-action"
+            title="Abrir historial de alumnos con menos del 80%">
             <span>📋</span> Ver Historial
           </button>
-          <button type="button" id="btnFilterRiskToggle" class="btn btn-outline-warning" title="Filtrar u ocultar estos alumnos en la lista">
+          <button type="button" id="btnFilterRiskToggle" class="btn btn-outline-warning"
+            title="Filtrar u ocultar estos alumnos en la lista">
             <span id="btnFilterRiskIcon">🔍</span> <span id="btnFilterRiskText">Filtrar en Lista</span>
           </button>
         </div>
@@ -328,7 +333,8 @@
       <div class="modal-header header-warning">
         <div class="modal-title-group">
           <h2><span>⚠️</span> Alumnos con Menos del 80% de Asistencias</h2>
-          <span class="modal-subtitle" id="riskModalSubtitle">Historial detallado y desglose de faltas &bull; CBTis</span>
+          <span class="modal-subtitle" id="riskModalSubtitle">Historial detallado y desglose de faltas &bull;
+            CBTis</span>
         </div>
         <button class="btn-close" id="btnCloseRiskModal" title="Cerrar modal">&times;</button>
       </div>
@@ -356,16 +362,19 @@
         <!-- Barra de Búsqueda y Modos de Vista dentro del Modal -->
         <div class="risk-modal-controls">
           <div class="risk-search-box">
-            <input type="text" id="riskSearchInput" placeholder="🔍 Buscar alumno en riesgo por nombre o ID..." autocomplete="off">
+            <input type="text" id="riskSearchInput" placeholder="🔍 Buscar alumno en riesgo por nombre o ID..."
+              autocomplete="off">
           </div>
           <div class="risk-modal-view-toggle">
-            <button type="button" id="btnRiskViewCards" class="btn-toggle active" title="Ver tarjetas detalladas con historial">
+            <button type="button" id="btnRiskViewCards" class="btn-toggle active"
+              title="Ver tarjetas detalladas con historial">
               📇 Tarjetas
             </button>
             <button type="button" id="btnRiskViewTable" class="btn-toggle" title="Ver tabla de fechas">
               📊 Tabla
             </button>
-            <button type="button" id="btnCopyRiskReport" class="btn btn-sm btn-secondary" title="Copiar informe de alumnos en riesgo al portapapeles">
+            <button type="button" id="btnCopyRiskReport" class="btn btn-sm btn-secondary"
+              title="Copiar informe de alumnos en riesgo al portapapeles">
               📋 Copiar Reporte
             </button>
           </div>
@@ -418,7 +427,8 @@
         <form id="formNewPeriod" onsubmit="return false;">
           <div class="form-group mb-4">
             <label for="newPeriodName" class="form-label font-bold">Nombre del Nuevo Periodo:</label>
-            <input type="text" id="newPeriodName" class="form-control" placeholder="Ej. 2do Parcial" required autocomplete="off">
+            <input type="text" id="newPeriodName" class="form-control" placeholder="Ej. 2do Parcial" required
+              autocomplete="off">
             <small class="form-hint">Ejemplos: "2do Parcial", "3er Parcial", "Periodo Extraordinario"</small>
           </div>
 
@@ -438,7 +448,8 @@
               <span class="checkmark"></span>
               <div class="checkbox-label-content">
                 <strong>Copiar alumnos y grupos existentes</strong>
-                <p>Mantiene las listas completas (No. de control, nombres, correos y estatus de bajas/ocultos) pero <strong>inicia con 0 asistencias</strong> en este nuevo periodo.</p>
+                <p>Mantiene las listas completas (No. de control, nombres, correos y estatus de bajas/ocultos) pero
+                  <strong>inicia con 0 asistencias</strong> en este nuevo periodo.</p>
               </div>
             </label>
           </div>
@@ -447,7 +458,8 @@
             <div class="alert-info-icon">🛡️</div>
             <div class="alert-info-text">
               <strong>Protección de datos garantizada:</strong>
-              El periodo actual se mantendrá 100% intacto y guardado en su propia carpeta. Podrás cambiar entre periodos en cualquier momento desde el selector superior.
+              El periodo actual se mantendrá 100% intacto y guardado en su propia carpeta. Podrás cambiar entre periodos
+              en cualquier momento desde el selector superior.
             </div>
           </div>
         </form>

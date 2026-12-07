@@ -1,5 +1,5 @@
 /**
- * Control de Asistencia CBTis - Frontend Controller
+ * Control de Asistencia - Frontend Controller
  */
 
 // Estado global de la aplicación
@@ -1842,7 +1842,7 @@ function renderRiskModalContent() {
 function copyRiskReport() {
   const evaluatedDates = getEvaluatedDateColumns();
   const riskList = getRiskStudentsList();
-  const groupName = state.groupData ? state.groupData.group_name : 'CBTis';
+  const groupName = state.groupData ? state.groupData.group_name : 'Sin grupo';
   const totalClasses = evaluatedDates.length;
   const minRequired = Math.ceil(totalClasses * 0.8);
   const maxAbsences = Math.floor(totalClasses * 0.2);
@@ -1854,7 +1854,6 @@ function copyRiskReport() {
 
   let text = `==========================================================\n`;
   text += `REPORTE DE ALUMNOS EN RIESGO DE ASISTENCIA (< 80%)\n`;
-  text += `Plantel: CBTis\n`;
   text += `Grupo: ${groupName}\n`;
   text += `Total de sesiones evaluadas: ${totalClasses}\n`;
   text += `Mínimo de asistencias reglamentarias (80%): ${minRequired}\n`;

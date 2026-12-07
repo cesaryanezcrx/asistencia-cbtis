@@ -101,8 +101,6 @@ function initElements() {
     statPresentPct: document.getElementById('statPresentPct'),
     statAbsent: document.getElementById('statAbsent'),
     statAbsentPct: document.getElementById('statAbsentPct'),
-    statExcused: document.getElementById('statExcused'),
-    statExcusedPct: document.getElementById('statExcusedPct'),
     cardRiskStudents: document.getElementById('cardRiskStudents'),
     statRisk: document.getElementById('statRisk'),
     statRiskPct: document.getElementById('statRiskPct'),
@@ -736,12 +734,6 @@ function renderStudents(highlightStudentId = null) {
                     title="Falta (/)">
               <span>/</span> Falta
             </button>
-            <button type="button" 
-                    class="att-btn btn-j ${mark === 'J' ? 'active' : ''}" 
-                    data-mark="J" 
-                    title="Justificada (J)">
-              <span>J</span> Justificada
-            </button>
           </div>
         </div>
         <div class="col-manage">
@@ -899,14 +891,13 @@ function updateStats() {
   const total = allStudents.length;
   const activeTotal = activeStudents.length;
 
-  let p = 0, a = 0, j = 0;
+  let p = 0, a = 0;
 
   activeStudents.forEach(st => {
     const key = getStudentKey(st);
     const mark = state.attendance[key];
     if (mark === '*') p++;
     else if (mark === '/') a++;
-    else if (mark === 'J') j++;
   });
 
   if (hiddenStudents.length > 0) {
@@ -917,15 +908,12 @@ function updateStats() {
 
   dom.statPresent.textContent = p;
   dom.statAbsent.textContent = a;
-  if (dom.statExcused) dom.statExcused.textContent = j;
 
   const pPct = activeTotal > 0 ? Math.round((p / activeTotal) * 100) : 0;
   const aPct = activeTotal > 0 ? Math.round((a / activeTotal) * 100) : 0;
-  const jPct = activeTotal > 0 ? Math.round((j / activeTotal) * 100) : 0;
 
   dom.statPresentPct.textContent = `(${pPct}%)`;
   dom.statAbsentPct.textContent = `(${aPct}%)`;
-  if (dom.statExcusedPct) dom.statExcusedPct.textContent = `(${jPct}%)`;
 
   // Cálculo de alumnos en riesgo (< 80% de asistencia)
   const riskList = getRiskStudentsList();
@@ -1014,7 +1002,7 @@ function markAll(mark) {
   updateSaveStatus(true);
   renderStudents();
   updateStats();
-  const label = mark === '*' ? 'Presentes (*)' : (mark === 'J' ? 'Justificadas (J)' : 'Faltas (/)');
+  const label = mark === '*' ? 'Presentes (*)' : 'Faltas (/)';
   showToast(`${count} alumnos activos marcados como ${label}`, 'info');
 }
 
@@ -1360,8 +1348,6 @@ function handleGlobalKeydown(e) {
       newMark = '*';
     } else if (e.key === 'f' || e.key === 'F' || e.key === '/') {
       newMark = '/';
-    } else if (e.key === 'j' || e.key === 'J') {
-      newMark = 'J';
     }
 
     if (newMark !== null) {
@@ -1736,10 +1722,6 @@ function renderRiskModalContent() {
             <span>Faltas:</span>
             <strong>${item.absentCount}</strong>
           </div>
-          <div class="risk-count-item" style="color: var(--info);">
-            <span>Justificadas:</span>
-            <strong>${item.excusedCount}</strong>
-          </div>
           <div class="risk-count-item" style="color: var(--warning);">
             <span>Faltas permitidas:</span>
             <strong>${item.maxAllowedAbsences}</strong>
@@ -1867,7 +1849,6 @@ function copyRiskReport() {
     text += `${idx + 1}. ${st.apellido_paterno} ${st.apellido_materno} ${st.nombres}\n`;
     text += `   Asistencia: ${item.pct}% (${item.presentCount} asistencias de ${totalClasses} clases)\n`;
     text += `   Faltas: ${item.absentCount} (excede el límite por ${item.excessAbsences} faltas)\n`;
-    if (item.excusedCount > 0) text += `   Justificadas: ${item.excusedCount}\n`;
     text += `\n`;
   });
 
@@ -1933,10 +1914,6 @@ function openStudentHistoryModal(student) {
           <div class="shs-item">
             <span class="shs-label">Faltas</span>
             <span class="shs-val" style="color:var(--danger);">${stats.absentCount}</span>
-          </div>
-          <div class="shs-item">
-            <span class="shs-label">Justificadas</span>
-            <span class="shs-val" style="color:var(--info);">${stats.excusedCount}</span>
           </div>
           <div class="shs-item">
             <span class="shs-label">Retardos</span>

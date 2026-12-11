@@ -242,6 +242,7 @@
         is_active: Boolean(p.es_activo),
         registro_abierto: Boolean(p.registro_abierto),
         codigo_registro: p.codigo_registro || '',
+        registro_grupo_id: p.registro_grupo_id || '',
         groups_count: groupsCountByPeriodo[p.id] || 0,
         total_students: studentsCountByPeriodo[p.id] || 0,
         dates_count: datesArr.length,
@@ -595,17 +596,46 @@
     window.XLSX.writeFile(wb, fileName);
   }
 
-  async function updateRegistrationSettings(periodName, isOpen, accessCode) {
+  async function updateRegistrationSettings(periodName, isOpen, accessCode, groupId, newGroupName) {
     const sb = getClient();
+    let finalGroupId = groupId || null;
+    let createdGroup = null;
+
+    const cleanNewName = (newGroupName || '').trim();
+    if (cleanNewName) {
+      const periodo = await resolvePeriod(periodName);
+      const { data: existingGroup, error: errFind } = await sb
+        .from('grupos')
+        .select('*')
+        .eq('periodo_id', periodo.id)
+        .eq('nombre', cleanNewName)
+        .maybeSingle();
+      if (errFind) throw errFind;
+
+      if (existingGroup) {
+        finalGroupId = existingGroup.id;
+      } else {
+        const { data: insertedGroup, error: errIns } = await sb
+          .from('grupos')
+          .insert([{ periodo_id: periodo.id, nombre: cleanNewName }])
+          .select()
+          .single();
+        if (errIns) throw errIns;
+        finalGroupId = insertedGroup.id;
+        createdGroup = insertedGroup;
+      }
+    }
+
     const { error } = await sb
       .from('periodos')
       .update({
         registro_abierto: Boolean(isOpen),
-        codigo_registro: (accessCode || '').trim()
+        codigo_registro: (accessCode || '').trim(),
+        registro_grupo_id: finalGroupId
       })
       .eq('nombre', periodName);
     if (error) throw error;
-    return { success: true };
+    return { success: true, group_id: finalGroupId, created_group: createdGroup };
   }
 
   window.SupabaseAPI = {

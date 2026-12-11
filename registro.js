@@ -90,6 +90,10 @@
         groupSelect.appendChild(opt);
       });
 
+      if (rows.length === 1) {
+        groupSelect.value = rows[0].grupo_id;
+      }
+
       formEl.style.display = 'flex';
     } catch (err) {
       loadingEl.style.display = 'none';
@@ -157,11 +161,19 @@
     });
 
     btnAnother.addEventListener('click', () => {
+      const singleGroupVal = groupSelect.options.length === 2 ? groupSelect.options[1].value : '';
       formEl.reset();
+      if (singleGroupVal) {
+        groupSelect.value = singleGroupVal;
+      }
       hideError();
       successEl.style.display = 'none';
       formEl.style.display = 'flex';
-      groupSelect.focus();
+      if (singleGroupVal) {
+        apPaternoInput.focus();
+      } else {
+        groupSelect.focus();
+      }
     });
   });
 })();

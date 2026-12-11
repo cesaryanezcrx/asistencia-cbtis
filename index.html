@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Asistencia</title>
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=9">
 </head>
 
 <body>
@@ -491,6 +491,22 @@
           </div>
 
           <div class="form-group mb-4">
+            <label for="selectRegGroup" class="form-label font-bold">Grupo a capturar:</label>
+            <div class="select-wrapper">
+              <select id="selectRegGroup" class="form-control">
+                <option value="">Todos los grupos del periodo</option>
+              </select>
+            </div>
+            <small class="form-hint">Elige un grupo existente, crea uno nuevo o deja todos disponibles.</small>
+          </div>
+
+          <div class="form-group mb-4" id="regNewGroupWrapper" style="display: none;">
+            <label for="inputRegNewGroup" class="form-label font-bold">Nombre del nuevo grupo:</label>
+            <input type="text" id="inputRegNewGroup" class="form-control" placeholder="Ej. 2APr, 4BPr, 6ACo" autocomplete="off">
+            <small class="form-hint">Se creará automáticamente en este periodo al guardar la configuración.</small>
+          </div>
+
+          <div class="form-group mb-4">
             <label for="inputRegCode" class="form-label font-bold">Código de acceso (opcional):</label>
             <input type="text" id="inputRegCode" class="form-control" placeholder="Ej. CBTIS2026 (dejar vacío si no requiere código)" autocomplete="off">
             <small class="form-hint">Si escribes un código, los alumnos deberán ingresarlo para poder registrarse.</small>
@@ -541,9 +557,9 @@
   <!-- Supabase JS SDK y SheetJS para exportar Excel desde el navegador -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="./config.js?v=7"></script>
-  <script src="./supabase-api.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./config.js?v=9"></script>
+  <script src="./supabase-api.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 
 </html>

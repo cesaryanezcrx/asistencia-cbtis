@@ -196,6 +196,9 @@ function initElements() {
     btnCancelRegSettings: document.getElementById('btnCancelRegSettings'),
     btnSaveRegSettings: document.getElementById('btnSaveRegSettings'),
     chkRegOpen: document.getElementById('chkRegOpen'),
+    selectRegGroup: document.getElementById('selectRegGroup'),
+    regNewGroupWrapper: document.getElementById('regNewGroupWrapper'),
+    inputRegNewGroup: document.getElementById('inputRegNewGroup'),
     inputRegCode: document.getElementById('inputRegCode'),
     inputRegUrl: document.getElementById('inputRegUrl'),
     btnCopyRegUrl: document.getElementById('btnCopyRegUrl'),
@@ -346,6 +349,13 @@ function setupEventListeners() {
   if (dom.btnCancelRegSettings) dom.btnCancelRegSettings.addEventListener('click', closeRegSettingsModal);
   if (dom.btnSaveRegSettings) dom.btnSaveRegSettings.addEventListener('click', saveRegSettings);
   if (dom.btnCopyRegUrl) dom.btnCopyRegUrl.addEventListener('click', copyRegUrl);
+  if (dom.selectRegGroup) {
+    dom.selectRegGroup.addEventListener('change', () => {
+      const isNew = dom.selectRegGroup.value === '__NEW__';
+      if (dom.regNewGroupWrapper) dom.regNewGroupWrapper.style.display = isNew ? 'block' : 'none';
+      if (isNew && dom.inputRegNewGroup) setTimeout(() => dom.inputRegNewGroup.focus(), 50);
+    });
+  }
 
   // Modal: Alumnos en Riesgo (< 80%)
   if (dom.btnCloseRiskModal) dom.btnCloseRiskModal.addEventListener('click', closeRiskModal);
@@ -2012,6 +2022,28 @@ function openRegSettingsModal() {
   if (dom.chkRegOpen) {
     dom.chkRegOpen.checked = Boolean(periodObj && periodObj.registro_abierto);
   }
+  if (dom.selectRegGroup) {
+    dom.selectRegGroup.innerHTML = '<option value="">Todos los grupos del periodo</option>';
+    (state.groups || []).forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = g.group_name;
+      dom.selectRegGroup.appendChild(opt);
+    });
+    const newOpt = document.createElement('option');
+    newOpt.value = '__NEW__';
+    newOpt.textContent = '+ Crear grupo nuevo...';
+    dom.selectRegGroup.appendChild(newOpt);
+
+    if ((state.groups || []).length === 0) {
+      dom.selectRegGroup.value = '__NEW__';
+    } else {
+      dom.selectRegGroup.value = (periodObj && periodObj.registro_grupo_id) || '';
+    }
+    const isNew = dom.selectRegGroup.value === '__NEW__';
+    if (dom.regNewGroupWrapper) dom.regNewGroupWrapper.style.display = isNew ? 'block' : 'none';
+    if (dom.inputRegNewGroup) dom.inputRegNewGroup.value = '';
+  }
   if (dom.inputRegCode) {
     dom.inputRegCode.value = (periodObj && periodObj.codigo_registro) || '';
   }
@@ -2046,7 +2078,17 @@ async function copyRegUrl() {
 async function saveRegSettings() {
   if (!state.currentPeriod) return;
   const isOpen = dom.chkRegOpen ? dom.chkRegOpen.checked : false;
+  const selectedVal = dom.selectRegGroup ? dom.selectRegGroup.value : '';
+  const isNewGroup = selectedVal === '__NEW__';
+  const newGroupName = isNewGroup && dom.inputRegNewGroup ? dom.inputRegNewGroup.value.trim() : '';
+  const groupId = isNewGroup ? '' : selectedVal;
   const accessCode = dom.inputRegCode ? dom.inputRegCode.value.trim() : '';
+
+  if (isNewGroup && !newGroupName) {
+    showToast('Escribe el nombre del nuevo grupo', 'warning');
+    if (dom.inputRegNewGroup) dom.inputRegNewGroup.focus();
+    return;
+  }
 
   if (dom.btnSaveRegSettings) {
     dom.btnSaveRegSettings.disabled = true;
@@ -2054,11 +2096,21 @@ async function saveRegSettings() {
   }
 
   try {
-    await window.SupabaseAPI.updateRegistrationSettings(state.currentPeriod, isOpen, accessCode);
+    const res = await window.SupabaseAPI.updateRegistrationSettings(
+      state.currentPeriod,
+      isOpen,
+      accessCode,
+      groupId,
+      newGroupName
+    );
     const periodObj = state.periods.find(p => p.name === state.currentPeriod);
     if (periodObj) {
       periodObj.registro_abierto = isOpen;
+      periodObj.registro_grupo_id = res.group_id || '';
       periodObj.codigo_registro = accessCode;
+    }
+    if (res.created_group) {
+      await loadGroups();
     }
     closeRegSettingsModal();
     showToast(

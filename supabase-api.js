@@ -240,6 +240,8 @@
         id: p.id,
         name: p.nombre,
         is_active: Boolean(p.es_activo),
+        registro_abierto: Boolean(p.registro_abierto),
+        codigo_registro: p.codigo_registro || '',
         groups_count: groupsCountByPeriodo[p.id] || 0,
         total_students: studentsCountByPeriodo[p.id] || 0,
         dates_count: datesArr.length,
@@ -593,6 +595,19 @@
     window.XLSX.writeFile(wb, fileName);
   }
 
+  async function updateRegistrationSettings(periodName, isOpen, accessCode) {
+    const sb = getClient();
+    const { error } = await sb
+      .from('periodos')
+      .update({
+        registro_abierto: Boolean(isOpen),
+        codigo_registro: (accessCode || '').trim()
+      })
+      .eq('nombre', periodName);
+    if (error) throw error;
+    return { success: true };
+  }
+
   window.SupabaseAPI = {
     initAuth,
     getPeriods,
@@ -604,6 +619,7 @@
     addStudent,
     deleteStudent,
     saveAttendance,
-    exportExcel
+    exportExcel,
+    updateRegistrationSettings
   };
 })();

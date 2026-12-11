@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto-registro de Alumnos - Control de Asistencia CBTis</title>
+  <link rel="stylesheet" href="./styles.css?v=7">
+</head>
+
+<body>
+  <div class="registro-page">
+    <div class="registro-card">
+      <header class="registro-header">
+        <div class="registro-title-wrap">
+          <h1>Control de Asistencia CBTis</h1>
+          <p class="registro-subtitle">Auto-registro de Alumno</p>
+        </div>
+        <span class="period-badge-header" id="regPeriodBadge" style="display: none;">Periodo</span>
+      </header>
+
+      <div id="regLoadingState" class="loading-state">
+        <div class="spinner"></div>
+        <p>Cargando grupos disponibles...</p>
+      </div>
+
+      <div id="regClosedState" class="registro-status-box" style="display: none;">
+        <h2>Registro cerrado</h2>
+        <p id="regClosedMessage">El periodo de auto-registro se encuentra cerrado actualmente. Consulta con tu docente.</p>
+      </div>
+
+      <form id="registroForm" class="registro-form" style="display: none;">
+        <div class="form-field required">
+          <label for="regGroupSelect">Grupo *</label>
+          <div class="select-wrapper">
+            <select id="regGroupSelect" required>
+              <option value="" disabled selected>Selecciona tu grupo...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group-row">
+          <div class="form-field required">
+            <label for="regApPaterno">Apellido Paterno *</label>
+            <input type="text" id="regApPaterno" placeholder="Ej. Hernández" required autocomplete="family-name">
+          </div>
+          <div class="form-field">
+            <label for="regApMaterno">Apellido Materno</label>
+            <input type="text" id="regApMaterno" placeholder="Ej. Gómez" autocomplete="additional-name">
+          </div>
+        </div>
+
+        <div class="form-field required">
+          <label for="regNombres">Nombre(s) *</label>
+          <input type="text" id="regNombres" placeholder="Ej. Juan Carlos" required autocomplete="given-name">
+        </div>
+
+        <div class="form-field">
+          <label for="regStudentId">Número de Control / Matrícula</label>
+          <input type="text" id="regStudentId" placeholder="Opcional (se asigna automáticamente si no lo tienes)" autocomplete="off">
+        </div>
+
+        <div class="form-field required" id="regAccessCodeField" style="display: none;">
+          <label for="regAccessCode">Código de Acceso *</label>
+          <input type="text" id="regAccessCode" placeholder="Ingresa el código proporcionado en clase" autocomplete="off">
+        </div>
+
+        <div id="regErrorBox" class="login-error"></div>
+
+        <button type="submit" id="btnRegSubmit" class="btn btn-primary btn-registro-submit">
+          Registrarme en el Grupo
+        </button>
+      </form>
+
+      <div id="regSuccessState" class="registro-success-box" style="display: none;">
+        <h2>Registro completado</h2>
+        <p class="registro-success-desc">Tus datos quedaron guardados en la lista del grupo.</p>
+        <div class="registro-summary">
+          <div class="registro-summary-row">
+            <span>Alumno</span>
+            <strong id="resStudentName">--</strong>
+          </div>
+          <div class="registro-summary-row">
+            <span>Grupo</span>
+            <strong id="resGroupName">--</strong>
+          </div>
+          <div class="registro-summary-row">
+            <span>Número de lista</span>
+            <strong id="resNumLista">--</strong>
+          </div>
+          <div class="registro-summary-row">
+            <span>Matrícula</span>
+            <strong id="resStudentId">--</strong>
+          </div>
+        </div>
+        <button type="button" id="btnRegAnother" class="btn btn-secondary btn-registro-submit">
+          Registrar otro alumno
+        </button>
+      </div>
+    </div>
+
+    <footer class="registro-footer">
+      <span>Tus datos se guardan de forma segura en la lista oficial del docente.</span>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js?v=7"></script>
+  <script src="./registro.js?v=7"></script>
+</body>
+
+</html>

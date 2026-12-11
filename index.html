@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Asistencia</title>
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <link rel="stylesheet" href="./styles.css?v=7">
 </head>
 
 <body>
@@ -65,6 +65,9 @@
           </button>
           <button id="btnExport" class="btn btn-secondary" title="Descargar archivo Excel del grupo actual">
             <span>📥</span> Descargar Excel
+          </button>
+          <button id="btnOpenRegSettings" class="btn btn-outline-secondary" title="Configurar enlace de auto-registro para alumnos">
+            Auto-registro
           </button>
           <button id="btnLogout" class="btn btn-outline-secondary" style="display: none;" title="Cerrar sesión">
             Salir
@@ -464,6 +467,51 @@
     </div>
   </div>
 
+  <!-- Modal: Configuración de Auto-registro de Alumnos -->
+  <div id="regSettingsModal" class="modal">
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Auto-registro de Alumnos</h2>
+          <span class="modal-subtitle" id="regSettingsPeriodLabel">Periodo activo</span>
+        </div>
+        <button class="btn-close" id="btnCloseRegSettingsModal" title="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formRegSettings" onsubmit="return false;">
+          <div class="form-check-card mb-4">
+            <label class="checkbox-container">
+              <input type="checkbox" id="chkRegOpen">
+              <span class="checkmark"></span>
+              <div class="checkbox-label-content">
+                <strong>Habilitar auto-registro de alumnos</strong>
+                <p>Permite que los alumnos ingresen al enlace público y se registren directamente en los grupos de este periodo.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="form-group mb-4">
+            <label for="inputRegCode" class="form-label font-bold">Código de acceso (opcional):</label>
+            <input type="text" id="inputRegCode" class="form-control" placeholder="Ej. CBTIS2026 (dejar vacío si no requiere código)" autocomplete="off">
+            <small class="form-hint">Si escribes un código, los alumnos deberán ingresarlo para poder registrarse.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="inputRegUrl" class="form-label font-bold">Enlace para compartir con los alumnos:</label>
+            <div class="input-with-action">
+              <input type="text" id="inputRegUrl" class="form-control" readonly>
+              <button type="button" class="btn btn-secondary" id="btnCopyRegUrl">Copiar enlace</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelRegSettings">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnSaveRegSettings">Guardar configuración</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Inicio de Sesión (Supabase Auth) -->
   <div id="loginOverlay" class="login-overlay">
     <div class="login-card">
@@ -493,9 +541,9 @@
   <!-- Supabase JS SDK y SheetJS para exportar Excel desde el navegador -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="./config.js?v=6"></script>
-  <script src="./supabase-api.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./config.js?v=7"></script>
+  <script src="./supabase-api.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 
 </html>

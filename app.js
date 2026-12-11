@@ -188,6 +188,18 @@ function initElements() {
     btnCloseStudentHistory: document.getElementById('btnCloseStudentHistory'),
     btnCloseStudentHistoryBtn: document.getElementById('btnCloseStudentHistoryBtn'),
 
+    // Modal: Configuración de Auto-registro
+    btnOpenRegSettings: document.getElementById('btnOpenRegSettings'),
+    regSettingsModal: document.getElementById('regSettingsModal'),
+    regSettingsPeriodLabel: document.getElementById('regSettingsPeriodLabel'),
+    btnCloseRegSettingsModal: document.getElementById('btnCloseRegSettingsModal'),
+    btnCancelRegSettings: document.getElementById('btnCancelRegSettings'),
+    btnSaveRegSettings: document.getElementById('btnSaveRegSettings'),
+    chkRegOpen: document.getElementById('chkRegOpen'),
+    inputRegCode: document.getElementById('inputRegCode'),
+    inputRegUrl: document.getElementById('inputRegUrl'),
+    btnCopyRegUrl: document.getElementById('btnCopyRegUrl'),
+
     toastContainer: document.getElementById('toastContainer'),
     filePathNote: document.getElementById('filePathNote')
   };
@@ -327,6 +339,13 @@ function setupEventListeners() {
   // Modal: Matriz General
   dom.btnCloseMatrix.addEventListener('click', closeMatrixModal);
   dom.btnCloseMatrixBtn.addEventListener('click', closeMatrixModal);
+
+  // Modal: Configuración de Auto-registro
+  if (dom.btnOpenRegSettings) dom.btnOpenRegSettings.addEventListener('click', openRegSettingsModal);
+  if (dom.btnCloseRegSettingsModal) dom.btnCloseRegSettingsModal.addEventListener('click', closeRegSettingsModal);
+  if (dom.btnCancelRegSettings) dom.btnCancelRegSettings.addEventListener('click', closeRegSettingsModal);
+  if (dom.btnSaveRegSettings) dom.btnSaveRegSettings.addEventListener('click', saveRegSettings);
+  if (dom.btnCopyRegUrl) dom.btnCopyRegUrl.addEventListener('click', copyRegUrl);
 
   // Modal: Alumnos en Riesgo (< 80%)
   if (dom.btnCloseRiskModal) dom.btnCloseRiskModal.addEventListener('click', closeRiskModal);
@@ -1298,6 +1317,10 @@ function handleGlobalKeydown(e) {
       closeStudentHistoryModal();
       return;
     }
+    if (dom.regSettingsModal && dom.regSettingsModal.classList.contains('active')) {
+      closeRegSettingsModal();
+      return;
+    }
   }
 
   // Alt+A o Option+A para abrir Modal de Agregar Alumno
@@ -1970,4 +1993,86 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+
+// ==========================================================================
+// Configuración de Auto-registro Público de Alumnos
+// ==========================================================================
+function openRegSettingsModal() {
+  if (!state.currentPeriod) {
+    showToast('Selecciona un periodo primero', 'warning');
+    return;
+  }
+
+  const periodObj = state.periods.find(p => p.name === state.currentPeriod);
+  if (dom.regSettingsPeriodLabel) {
+    dom.regSettingsPeriodLabel.textContent = `Periodo: ${state.currentPeriod}`;
+  }
+  if (dom.chkRegOpen) {
+    dom.chkRegOpen.checked = Boolean(periodObj && periodObj.registro_abierto);
+  }
+  if (dom.inputRegCode) {
+    dom.inputRegCode.value = (periodObj && periodObj.codigo_registro) || '';
+  }
+  if (dom.inputRegUrl) {
+    const url = new URL('registro.html', window.location.href);
+    dom.inputRegUrl.value = url.href;
+  }
+
+  if (dom.regSettingsModal) {
+    dom.regSettingsModal.classList.add('active');
+  }
+}
+
+function closeRegSettingsModal() {
+  if (dom.regSettingsModal) {
+    dom.regSettingsModal.classList.remove('active');
+  }
+}
+
+async function copyRegUrl() {
+  if (!dom.inputRegUrl) return;
+  try {
+    await navigator.clipboard.writeText(dom.inputRegUrl.value);
+    showToast('Enlace de auto-registro copiado', 'success');
+  } catch (err) {
+    dom.inputRegUrl.select();
+    document.execCommand('copy');
+    showToast('Enlace de auto-registro copiado', 'success');
+  }
+}
+
+async function saveRegSettings() {
+  if (!state.currentPeriod) return;
+  const isOpen = dom.chkRegOpen ? dom.chkRegOpen.checked : false;
+  const accessCode = dom.inputRegCode ? dom.inputRegCode.value.trim() : '';
+
+  if (dom.btnSaveRegSettings) {
+    dom.btnSaveRegSettings.disabled = true;
+    dom.btnSaveRegSettings.textContent = 'Guardando...';
+  }
+
+  try {
+    await window.SupabaseAPI.updateRegistrationSettings(state.currentPeriod, isOpen, accessCode);
+    const periodObj = state.periods.find(p => p.name === state.currentPeriod);
+    if (periodObj) {
+      periodObj.registro_abierto = isOpen;
+      periodObj.codigo_registro = accessCode;
+    }
+    closeRegSettingsModal();
+    showToast(
+      isOpen
+        ? `Auto-registro habilitado para ${state.currentPeriod}`
+        : `Auto-registro cerrado para ${state.currentPeriod}`,
+      'success'
+    );
+  } catch (err) {
+    showToast(`Error al guardar configuración: ${err.message}`, 'error');
+  } finally {
+    if (dom.btnSaveRegSettings) {
+      dom.btnSaveRegSettings.disabled = false;
+      dom.btnSaveRegSettings.textContent = 'Guardar configuración';
+    }
+  }
 }

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Asistencia</title>
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
 </head>
 
 <body>
@@ -426,6 +426,26 @@
           </div>
 
           <div class="form-group mb-4">
+            <label class="form-label font-bold">¿Cómo deseas iniciar este periodo?</label>
+            <div class="period-mode-options">
+              <label class="radio-option-card">
+                <input type="radio" name="newPeriodMode" id="radioPeriodCopy" value="copy" checked>
+                <div class="radio-option-content">
+                  <strong>Copiar grupos y alumnos de un periodo anterior</strong>
+                  <p>Mantiene tus listas actuales pero inicia con 0 asistencias (ideal para 2do o 3er parcial).</p>
+                </div>
+              </label>
+              <label class="radio-option-card">
+                <input type="radio" name="newPeriodMode" id="radioPeriodBlank" value="blank">
+                <div class="radio-option-content">
+                  <strong>Iniciar periodo en blanco (grupos nuevos)</strong>
+                  <p>Comienza sin grupos ni alumnos previos para dar de alta listas nuevas (ideal para nuevo semestre).</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group mb-4" id="sourcePeriodGroup">
             <label for="sourcePeriodSelect" class="form-label font-bold">Copiar listas de alumnos desde:</label>
             <div class="select-wrapper">
               <select id="sourcePeriodSelect" class="form-control">
@@ -435,24 +455,10 @@
             <small class="form-hint">Selecciona el periodo que tiene las listas de alumnos actualizadas.</small>
           </div>
 
-          <div class="form-check-card mb-4">
-            <label class="checkbox-container">
-              <input type="checkbox" id="chkCopyStudents" checked>
-              <span class="checkmark"></span>
-              <div class="checkbox-label-content">
-                <strong>Copiar alumnos y grupos existentes</strong>
-                <p>Mantiene las listas completas (No. de control, nombres, correos y estatus de bajas/ocultos) pero
-                  <strong>inicia con 0 asistencias</strong> en este nuevo periodo.
-                </p>
-              </div>
-            </label>
-          </div>
-
           <div class="alert-info-box">
-            <div class="alert-info-icon">🛡️</div>
             <div class="alert-info-text">
               <strong>Protección de datos garantizada:</strong>
-              El periodo actual se mantendrá 100% intacto y guardado en su propia carpeta. Podrás cambiar entre periodos
+              El periodo actual se mantendrá 100% intacto en Supabase. Podrás cambiar entre periodos
               en cualquier momento desde el selector superior.
             </div>
           </div>
@@ -463,6 +469,32 @@
         <button type="button" class="btn btn-primary" id="btnSubmitNewPeriod">
           <span>✨</span> Crear y Comenzar Periodo
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Crear Grupo Vacío -->
+  <div id="createGroupModal" class="modal">
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Crear Grupo Nuevo</h2>
+          <span class="modal-subtitle" id="createGroupPeriodLabel">Periodo activo</span>
+        </div>
+        <button class="btn-close" id="btnCloseCreateGroupModal" title="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formCreateGroup" onsubmit="return false;">
+          <div class="form-group">
+            <label for="inputNewGroupName" class="form-label font-bold">Nombre del grupo:</label>
+            <input type="text" id="inputNewGroupName" class="form-control" placeholder="Ej. 2APr, 4BPr, 6ACo" required autocomplete="off">
+            <small class="form-hint">Después podrás agregar alumnos manualmente o habilitar el auto-registro.</small>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelCreateGroup">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnSubmitCreateGroup">Crear Grupo</button>
       </div>
     </div>
   </div>
@@ -557,9 +589,9 @@
   <!-- Supabase JS SDK y SheetJS para exportar Excel desde el navegador -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="./config.js?v=9"></script>
-  <script src="./supabase-api.js?v=9"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./config.js?v=10"></script>
+  <script src="./supabase-api.js?v=10"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 
 </html>

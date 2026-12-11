@@ -334,6 +334,33 @@
     return { success: true, period: newPeriod };
   }
 
+  async function createGroup(periodName, groupName) {
+    const sb = getClient();
+    const cleanName = (groupName || '').trim();
+    if (!cleanName) throw new Error('El nombre del grupo es obligatorio.');
+
+    const periodo = await resolvePeriod(periodName);
+    const { data: existing, error: errCheck } = await sb
+      .from('grupos')
+      .select('id')
+      .eq('periodo_id', periodo.id)
+      .eq('nombre', cleanName)
+      .maybeSingle();
+    if (errCheck) throw errCheck;
+    if (existing) {
+      throw new Error(`El grupo "${cleanName}" ya existe en este periodo.`);
+    }
+
+    const { data: inserted, error: errIns } = await sb
+      .from('grupos')
+      .insert([{ periodo_id: periodo.id, nombre: cleanName }])
+      .select()
+      .single();
+    if (errIns) throw errIns;
+
+    return { success: true, group: inserted };
+  }
+
   async function getGroups(periodName) {
     const sb = getClient();
     const periodo = await resolvePeriod(periodName);
@@ -643,6 +670,7 @@
     getPeriods,
     switchPeriod,
     createPeriod,
+    createGroup,
     getGroups,
     getGroup,
     toggleHideStudent,

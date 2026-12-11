@@ -86,7 +86,17 @@ function initElements() {
     btnSubmitNewPeriod: document.getElementById('btnSubmitNewPeriod'),
     newPeriodName: document.getElementById('newPeriodName'),
     sourcePeriodSelect: document.getElementById('sourcePeriodSelect'),
-    chkCopyStudents: document.getElementById('chkCopyStudents'),
+    sourcePeriodGroup: document.getElementById('sourcePeriodGroup'),
+    radioPeriodCopy: document.getElementById('radioPeriodCopy'),
+    radioPeriodBlank: document.getElementById('radioPeriodBlank'),
+
+    // Modal: Crear Grupo Vacío
+    createGroupModal: document.getElementById('createGroupModal'),
+    createGroupPeriodLabel: document.getElementById('createGroupPeriodLabel'),
+    btnCloseCreateGroupModal: document.getElementById('btnCloseCreateGroupModal'),
+    btnCancelCreateGroup: document.getElementById('btnCancelCreateGroup'),
+    btnSubmitCreateGroup: document.getElementById('btnSubmitCreateGroup'),
+    inputNewGroupName: document.getElementById('inputNewGroupName'),
 
     groupSelect: document.getElementById('groupSelect'),
     attendanceDate: document.getElementById('attendanceDate'),
@@ -227,6 +237,23 @@ function setupEventListeners() {
   }
   if (dom.btnSubmitNewPeriod) {
     dom.btnSubmitNewPeriod.addEventListener('click', handleCreateNewPeriod);
+  }
+  if (dom.radioPeriodCopy) {
+    dom.radioPeriodCopy.addEventListener('change', syncNewPeriodModeUI);
+  }
+  if (dom.radioPeriodBlank) {
+    dom.radioPeriodBlank.addEventListener('change', syncNewPeriodModeUI);
+  }
+  if (dom.btnCloseCreateGroupModal) dom.btnCloseCreateGroupModal.addEventListener('click', closeCreateGroupModal);
+  if (dom.btnCancelCreateGroup) dom.btnCancelCreateGroup.addEventListener('click', closeCreateGroupModal);
+  if (dom.btnSubmitCreateGroup) dom.btnSubmitCreateGroup.addEventListener('click', handleCreateGroup);
+  if (dom.inputNewGroupName) {
+    dom.inputNewGroupName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleCreateGroup();
+      }
+    });
   }
 
   // Cambio de grupo
@@ -504,8 +531,17 @@ async function switchPeriod(newPeriod) {
   }
 }
 
+function syncNewPeriodModeUI() {
+  const isCopy = dom.radioPeriodCopy ? dom.radioPeriodCopy.checked : true;
+  if (dom.sourcePeriodGroup) {
+    dom.sourcePeriodGroup.style.display = isCopy ? 'block' : 'none';
+  }
+}
+
 function openNewPeriodModal() {
   suggestNextPeriodName();
+  if (dom.radioPeriodCopy) dom.radioPeriodCopy.checked = true;
+  syncNewPeriodModeUI();
   if (dom.sourcePeriodSelect && state.currentPeriod) {
     dom.sourcePeriodSelect.value = state.currentPeriod;
   }
@@ -529,7 +565,7 @@ function closeNewPeriodModal() {
 async function handleCreateNewPeriod() {
   const name = dom.newPeriodName ? dom.newPeriodName.value.trim() : '';
   const sourcePeriod = dom.sourcePeriodSelect ? dom.sourcePeriodSelect.value : state.currentPeriod;
-  const copyStudents = dom.chkCopyStudents ? dom.chkCopyStudents.checked : true;
+  const copyStudents = dom.radioPeriodCopy ? dom.radioPeriodCopy.checked : true;
 
   if (!name) {
     showToast('Por favor escribe un nombre para el nuevo periodo', 'warning');
@@ -546,7 +582,12 @@ async function handleCreateNewPeriod() {
     await window.SupabaseAPI.createPeriod(name, sourcePeriod, copyStudents);
 
     closeNewPeriodModal();
-    showToast(`¡Periodo "${name}" creado con éxito! Iniciando con 0 asistencias.`, 'success');
+    showToast(
+      copyStudents
+        ? `¡Periodo "${name}" creado con éxito! Iniciando con 0 asistencias.`
+        : `¡Periodo "${name}" creado en blanco! Ya puedes crear o habilitar grupos nuevos.`,
+      'success'
+    );
 
     await loadPeriods();
     await loadGroups();
@@ -570,8 +611,28 @@ async function loadGroups() {
 
     dom.groupSelect.innerHTML = '';
     if (groups.length === 0) {
-      dom.groupSelect.innerHTML = '<option value="">No hay archivos .xlsx</option>';
-      dom.studentsList.innerHTML = `<div class="loading-state"><p>No se encontraron listas .xlsx en el periodo "${state.currentPeriod}".</p></div>`;
+      state.currentGroupFile = null;
+      state.groupData = null;
+      state.attendance = {};
+      state.hasUnsavedChanges = false;
+      updateSaveStatus(false);
+      updateStats();
+
+      dom.groupSelect.innerHTML = '<option value="">Sin grupos en este periodo</option>';
+      dom.studentsList.innerHTML = `
+        <div class="empty-period-state">
+          <h3>El periodo "${escapeHtml(state.currentPeriod)}" aún no tiene grupos</h3>
+          <p>Crea un grupo nuevo o habilita el auto-registro para que tus alumnos se den de alta directamente.</p>
+          <div class="empty-period-actions">
+            <button type="button" class="btn btn-primary" id="btnEmptyCreateGroup">Crear grupo nuevo</button>
+            <button type="button" class="btn btn-outline-secondary" id="btnEmptyRegSettings">Configurar auto-registro</button>
+          </div>
+        </div>
+      `;
+      const btnEmptyCreate = document.getElementById('btnEmptyCreateGroup');
+      const btnEmptyReg = document.getElementById('btnEmptyRegSettings');
+      if (btnEmptyCreate) btnEmptyCreate.addEventListener('click', openCreateGroupModal);
+      if (btnEmptyReg) btnEmptyReg.addEventListener('click', openRegSettingsModal);
       return;
     }
 
@@ -911,7 +972,19 @@ function setFocusedIndex(idx) {
 // Estadísticas en Vivo
 // ==========================================================================
 function updateStats() {
-  if (!state.groupData || !state.groupData.students) return;
+  if (!state.groupData || !state.groupData.students) {
+    if (dom.statTotal) dom.statTotal.textContent = '0';
+    if (dom.statPresent) dom.statPresent.textContent = '0';
+    if (dom.statAbsent) dom.statAbsent.textContent = '0';
+    if (dom.statPresentPct) dom.statPresentPct.textContent = '(0%)';
+    if (dom.statAbsentPct) dom.statAbsentPct.textContent = '(0%)';
+    if (dom.statRisk) dom.statRisk.textContent = '0';
+    if (dom.statRiskPct) dom.statRiskPct.textContent = '(0%)';
+    if (dom.riskSectionBanner) dom.riskSectionBanner.style.display = 'none';
+    if (dom.btnFilterRiskToolbar) dom.btnFilterRiskToolbar.style.display = 'none';
+    if (dom.badgeHiddenCount) dom.badgeHiddenCount.style.display = 'none';
+    return;
+  }
 
   const allStudents = state.groupData.students;
   const activeStudents = allStudents.filter(st => !st.hidden);
@@ -1329,6 +1402,14 @@ function handleGlobalKeydown(e) {
     }
     if (dom.regSettingsModal && dom.regSettingsModal.classList.contains('active')) {
       closeRegSettingsModal();
+      return;
+    }
+    if (dom.createGroupModal && dom.createGroupModal.classList.contains('active')) {
+      closeCreateGroupModal();
+      return;
+    }
+    if (dom.newPeriodModal && dom.newPeriodModal.classList.contains('active')) {
+      closeNewPeriodModal();
       return;
     }
   }
@@ -2125,6 +2206,66 @@ async function saveRegSettings() {
     if (dom.btnSaveRegSettings) {
       dom.btnSaveRegSettings.disabled = false;
       dom.btnSaveRegSettings.textContent = 'Guardar configuración';
+    }
+  }
+}
+
+
+// ==========================================================================
+// Crear Grupo Vacío en Periodo Activo
+// ==========================================================================
+function openCreateGroupModal() {
+  if (!state.currentPeriod) {
+    showToast('Selecciona un periodo primero', 'warning');
+    return;
+  }
+  if (dom.createGroupPeriodLabel) {
+    dom.createGroupPeriodLabel.textContent = `Periodo: ${state.currentPeriod}`;
+  }
+  if (dom.inputNewGroupName) {
+    dom.inputNewGroupName.value = '';
+  }
+  if (dom.createGroupModal) {
+    dom.createGroupModal.classList.add('active');
+  }
+  if (dom.inputNewGroupName) {
+    setTimeout(() => dom.inputNewGroupName.focus(), 80);
+  }
+}
+
+function closeCreateGroupModal() {
+  if (dom.createGroupModal) {
+    dom.createGroupModal.classList.remove('active');
+  }
+}
+
+async function handleCreateGroup() {
+  if (!state.currentPeriod) return;
+  const groupName = dom.inputNewGroupName ? dom.inputNewGroupName.value.trim() : '';
+  if (!groupName) {
+    showToast('Escribe el nombre del grupo', 'warning');
+    if (dom.inputNewGroupName) dom.inputNewGroupName.focus();
+    return;
+  }
+
+  if (dom.btnSubmitCreateGroup) {
+    dom.btnSubmitCreateGroup.disabled = true;
+    dom.btnSubmitCreateGroup.textContent = 'Creando...';
+  }
+
+  try {
+    await window.SupabaseAPI.createGroup(state.currentPeriod, groupName);
+    state.currentGroupFile = groupName;
+    closeCreateGroupModal();
+    showToast(`Grupo "${groupName}" creado en ${state.currentPeriod}`, 'success');
+    await loadPeriods();
+    await loadGroups();
+  } catch (err) {
+    showToast(`Error al crear grupo: ${err.message}`, 'error');
+  } finally {
+    if (dom.btnSubmitCreateGroup) {
+      dom.btnSubmitCreateGroup.disabled = false;
+      dom.btnSubmitCreateGroup.textContent = 'Crear Grupo';
     }
   }
 }
